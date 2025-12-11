@@ -3,58 +3,51 @@
 namespace App\Controller;
 
 use App\Entity\Departement;
-use App\Entity\Employe;
-use App\Entity\Specialite;
-use App\Repository\EmployeRepository;
+use App\Repository\EmployeRepository; 
 use App\Repository\DepartementRepository;
+use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\HttpFoundation\Request; 
+use Knp\Component\Pager\PaginatorInterface;
 
-class EmployeController
+final class EmployeController extends AbstractController
 {
-    private EmployeRepository $employeRepository;
-    private DepartementRepository $departementRepository;
+    #Liste des employes
+    #[Route('/employes/list', name: 'app_employe_list', methods: ['GET'])]
+    public function index(EmployeRepository $employeRepository, Request $request, PaginatorInterface $paginator): Response
+    {
+        $queryBuilder = $employeRepository->createQueryBuilder('e')->getQuery();
+        
+        $employesPagination = $paginator->paginate($queryBuilder, $request->query->getInt('page', 1), 8);
 
-    public function __construct(
-        EmployeRepository $employeRepository,
-        DepartementRepository $departementRepository
-    ) {
-        $this->employeRepository = $employeRepository;
-        $this->departementRepository = $departementRepository;
+        return $this->render('employe/index.html.twig', [
+            'employes' => $employesPagination,
+            'current_departement' => null,
+        ]);
     }
 
-    public function ajouterEmploye(string $nom, string $tel, Specialite $specialite, int $departementId): Employe
+    #Liste des employes par départements
+    #[Route('/departements/{idDept}/employes', name: 'app_employe_dept', methods: ['GET'])]
+    public function show(int $idDept, DepartementRepository $departementRepository, EmployeRepository $employeRepository, Request $request, PaginatorInterface $paginator): Response
     {
-        // 1. Trouver le département
-        $departement = $this->departementRepository->findById($departementId);
-        
-        if ($departement === null) {
-            throw new \Exception("Département introuvable avec l'ID $departementId");
+        $departement = $departementRepository->find($idDept);
+
+        if (!$departement) {
+            // Cas où le département n'est pas trouvé
+            throw $this->createNotFoundException('Département non trouvé.');
         }
 
-        // 2. Créer l'employé
-        $employe = new Employe();
-        $employe->setNom($nom)
-                ->setTel($tel)
-                ->setSpecialite($specialite)
-                ->setDepartement($departement);
+        // Trouver les employés associés à CE département
+        $queryBuilder = $employeRepository->createQueryBuilder('e')->where('e.departement = :dept')->setParameter('dept', $departement)->getQuery();
 
-        // 3. Sauvegarder l'employé
-        $employeSauvegarde = $this->employeRepository->save($employe);
+        $employesPagination = $paginator->paginate($queryBuilder, $request->query->getInt('page', 1), 8);
 
-        // 4. Mise à jour de la relation bidirectionnelle (liste dans l'objet Departement)
-        $departement->addEmploye($employeSauvegarde);
-        
-        return $employeSauvegarde;
+        return $this->render('employe/index.html.twig', [
+            'employes' => $employesPagination,
+            'current_departement' => $departement, 
+        ]);
     }
 
-    public function listerEmployesParDepartement(int $departementId): array
-    {
-        $departement = $this->departementRepository->findById($departementId);
-        
-        if ($departement === null) {
-            return [];
-        }
-
-        // Le repository Employe gère la recherche
-        return $this->employeRepository->findByDepartement($departement);
-    }
+    #Query Params : Filtrer les employés
 }

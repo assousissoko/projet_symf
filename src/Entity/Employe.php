@@ -3,6 +3,7 @@
 namespace App\Entity;
 
 use App\Repository\EmployeRepository;
+use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\Entity(repositoryClass: EmployeRepository::class)]
@@ -34,6 +35,12 @@ class Employe
 
     #[ORM\Column]
     private ?int $salaire = null;
+
+    #[ORM\Column(type: Types::TEXT, nullable: true)]
+    private ?string $adresse = null;
+
+    #[ORM\Column]
+    private ?\DateTimeImmutable $embaucheAt = null;
 
     public function getId(): ?int
     {
@@ -120,6 +127,30 @@ class Employe
     public function setSalaire(int $salaire): static
     {
         $this->salaire = $salaire;
+
+        return $this;
+    }
+
+    public function getAdresse(): ?string
+    {
+        return $this->adresse;
+    }
+
+    public function setAdresse(?string $adresse): static
+    {
+        $this->adresse = $adresse;
+
+        return $this;
+    }
+
+    public function getEmbaucheAt(): ?\DateTimeImmutable
+    {
+        return $this->embaucheAt;
+    }
+
+    public function setEmbaucheAt(\DateTimeImmutable $embaucheAt): static
+    {
+        $this->embaucheAt = $embaucheAt;
 
         return $this;
     }

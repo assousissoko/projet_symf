@@ -34,8 +34,8 @@ class Departement
     public function __construct()
     {
         $this->employes = new ArrayCollection();
-        // Initialisation de l'heure et de la date à la création
         $this->createAt = new \DateTimeImmutable();
+        $this->isActive=true;
     }
 
     public function getId(): ?int

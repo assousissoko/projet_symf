@@ -6,47 +6,54 @@ use App\Entity\Departement;
 use App\Form\DepartementType; 
 use Doctrine\ORM\EntityManagerInterface; 
 use App\Repository\DepartementRepository;
+use App\Repository\EmployeRepository;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request; 
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+use Knp\Component\Pager\PaginatorInterface;
 
 class DepartementController extends AbstractController
 {
-    #[Route('/departement', name: 'app_departement_index', methods: ['GET'])]
-    public function index(DepartementRepository $departementRepository): Response
-    {
-        return $this->render('departement/index.html.twig', [
-            'departements' => $departementRepository->findAll(),
-        ]);
-    }
-
-    public function new(Request $request, EntityManagerInterface $entityManager): Response
+    #[Route('/departements/list', name: 'app_departement_list', methods: ['GET', 'POST'])]
+    public function index(DepartementRepository $departementRepository, EmployeRepository $employeRepository, Request $request, PaginatorInterface $paginator, EntityManagerInterface $entityManager): Response
     {
         $departement = new Departement();
         
-        // 1. Création du Formulaire
-        $form = $this->createForm(DepartementType::class, $departement);
+        $form = $this->createForm(DepartementType::class, $departement, [
+            'action' => $this->generateUrl('app_departement_list'), 
+            'method' => 'POST',
+        ]);
         
-        // 2. Traitement de la Requête (Handle Request)
         $form->handleRequest($request);
 
-        // 3. Validation et Sauvegarde
         if ($form->isSubmitted() && $form->isValid()) {
+            
+            $departement->setIsActive(true); 
             $entityManager->persist($departement);
             $entityManager->flush();
-
-            // Ajout d'un message flash de succès
-            $this->addFlash('success', 'Le nouveau département a été enregistré avec succès !');
-
-            // Redirection vers la liste
-            return $this->redirectToRoute('app_departement_index', [], Response::HTTP_SEE_OTHER);
+            
+            $this->addFlash('success', 'Le département a été enregistré avec succès !');
+            
+            return $this->redirectToRoute('app_departement_list');
         }
 
-        // 4. Affichage du Formulaire
-        return $this->render('departement/new.html.twig', [
-            'departement' => $departement,
-            'form' => $form,
+
+        $queryBuilder = $departementRepository->createQueryBuilder('d')->getQuery();
+        
+        $pagination = $paginator->paginate($queryBuilder, $request->query->getInt('page', 1), 8);
+
+        $employeCounts = [];
+        /** @var Departement $departementItem */
+        foreach ($pagination->getItems() as $departementItem) {
+            $employeCounts[$departementItem->getId()] = $employeRepository->count(['departement' => $departementItem]);
+        }
+
+
+        return $this->render('departement/index.html.twig', [
+            'departements' => $pagination, // L'objet de pagination est passé à la vue
+            'employeCounts' => $employeCounts,
+            'creationForm' => $form->createView(),
         ]);
     }
 }

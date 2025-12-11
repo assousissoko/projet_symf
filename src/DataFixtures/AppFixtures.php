@@ -34,7 +34,7 @@ class AppFixtures extends Fixture
                 $employe->setName("Employe".$j."-".$departement->getName());
                 $employe->setTel("77" . str_pad(rand(10000000, 99999999), 8, '0', STR_PAD_LEFT));
                 $employe->setSalaire(rand(30000, 75000));
-
+                $employe->setEmbaucheAt(new \DateTimeImmutable());
                 $employe->setCreateAt(new \DateTimeImmutable());
                 $employe->setIsActive(True);
 
