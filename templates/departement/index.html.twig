@@ -14,11 +14,8 @@
         </div>
         <div class="col-8 text-end">
             {# Bouton d'enregistrement d'un nouveau département  #}
-            {{ form_start(creationForm, {'attr': {'class': 'd-flex justify-content-end align-items-center'}}) }}
-                
-                {# Champ d'entrée du Nom du Département (Seul champ du form) #}
+            {{ form_start(creationForm, {'attr': {'class': 'd-flex justify-content-end align-items-center'}}) }}  
                 <div class="me-2 flex-grow-1" style="max-width: 300px;">
-                    {# L'affichage du champ 'name' #}
                     {{ form_widget(creationForm.name) }} 
                 </div>
                 <button type="submit" class="btn btn-primary shadow-sm">
@@ -52,11 +49,7 @@
                             <td class="fw-bold">{{ departement.name }}</td>
                             <td>{{ departement.createAt|date('d/m/Y') }}</td>
                             <td>
-                                {% if departement.isActive %}
-                                    <span class="badge bg-success">Actif</span>
-                                {% else %}
-                                    <span class="badge bg-warning text-dark">Inactif</span>
-                                {% endif %}
+                                {% include 'partials/statut.partial.html.twig' with {'active': departement.isActive} %}
                             </td>
                                 <td>{{ departement.employes|length }}</td>
                             <td>
@@ -80,10 +73,7 @@
     </div>
 
     {# Pagination #}
-    {% if departements.pageCount > 1 %}
-    <div class="d-flex justify-content-center mt-3">
-        {{ knp_pagination_render(departements, '@KnpPaginator/Pagination/bootstrap_v5_pagination.html.twig') }}
-    </div>
-    {% endif %}
+    {{ include('partials/pagination.partial.html.twig', {
+    pagination: departements}) }}
 
 {% endblock %}

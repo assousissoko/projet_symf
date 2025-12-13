@@ -29,7 +29,7 @@ class AppFixtures extends Fixture
 
         $departements=$manager->getRepository(Departement::class)->findAll();
         foreach ($departements as $departement) {
-            for ($j=1; $j<=3; $j++) {
+            for ($j=1; $j<=10; $j++) {
                 $employe = new Employe();
                 $employe->setName("Employe".$j."-".$departement->getName());
                 $employe->setTel("77" . str_pad(rand(10000000, 99999999), 8, '0', STR_PAD_LEFT));
